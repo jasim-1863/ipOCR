@@ -1,6 +1,13 @@
+import sys
+import os
+
+# Set Tesseract path for Windows BEFORE importing pytesseract
+if sys.platform == 'win32':
+    os.environ['PYTESSERACT_PATH'] = r'C:\Users\HP\AppData\Local\Programs\Tesseract-OCR\tesseract.exe'
+
+import pytesseract
 import gradio as gr
 from ocr_processing import DocumentOCR
-import os
 import secrets
 from dotenv import load_dotenv
 import logging
@@ -16,6 +23,9 @@ from interface.api_keys_page import create_api_keys_page
 from ocr_processing import DocumentOCR
 # Import MAX_SIZE from variables
 from variables import MAX_SIZE
+
+# Configure pytesseract
+pytesseract.pytesseract.pytesseract_cmd = r'C:\Users\HP\AppData\Local\Programs\Tesseract-OCR\tesseract.exe'
 
 # No longer need direct imports of callbacks here
 # from interface.process_ocr import (...)

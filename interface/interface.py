@@ -47,7 +47,7 @@ def create_interface(
                             # OpenAI Model Selection (visible only when OpenAI is selected)
                             openai_model_select = gr.Dropdown(
                                 choices=["gpt-4.1", "gpt-4.1-mini", "gpt-4.1-nano"],
-                                value="gpt-4o",
+                                value="gpt-4.1",
                                 label="OpenAI Model",
                                 visible=False,
                                 interactive=True

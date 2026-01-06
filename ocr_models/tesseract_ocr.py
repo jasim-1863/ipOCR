@@ -1,12 +1,16 @@
-import pytesseract
+import subprocess
+import sys
+import os
+import logging
 from PIL import Image
 import fitz  # PyMuPDF
 import tempfile
-import os
 import re
 from typing import Tuple, List
 from .base import BaseOCR
 from .utils import format_page_marker
+
+logger = logging.getLogger(__name__)
 
 class TesseractOCR(BaseOCR):
     """Tesseract OCR implementation."""
@@ -65,6 +69,9 @@ class TesseractOCR(BaseOCR):
             - List with path to the processed image
             - Extracted text from the image as markdown
         """
+        # Tesseract path
+        tesseract_path = r'C:\Users\HP\AppData\Local\Programs\Tesseract-OCR\tesseract.exe'
+        
         # Convert image to RGB if it's not already
         if image.mode != 'RGB':
             image = image.convert('RGB')
@@ -74,8 +81,39 @@ class TesseractOCR(BaseOCR):
         image.save(temp_path, format='PNG')
         
         try:
-            # Process the saved PNG file
-            text = pytesseract.image_to_string(temp_path)
+            # Process the saved PNG file using subprocess
+            # Tesseract syntax: tesseract <image> <outputbase> [options]
+            # Use '-' to output to stdout
+            # Add language configuration and PSM (Page Segmentation Mode) for better results
+            result = subprocess.run(
+                [tesseract_path, temp_path, '-', '--oem', '3', '--psm', '6', '-l', 'eng'],
+                capture_output=True,
+                text=True,
+                check=False
+            )
+            text = result.stdout
+            
+            # Log for debugging
+            logger.info(f"Tesseract return code: {result.returncode}")
+            logger.info(f"Tesseract stdout length: {len(text)} characters")
+            if result.stderr:
+                logger.info(f"Tesseract stderr: {result.stderr}")
+            
+            if result.returncode != 0:
+                logger.warning(f"Tesseract returned code {result.returncode}: {result.stderr}")
+            
+            if not text or text.strip() == "":
+                logger.warning(f"Tesseract returned empty output for {temp_path}")
+                # Try with different PSM if first attempt fails
+                logger.info("Retrying with different PSM (3)...")
+                result = subprocess.run(
+                    [tesseract_path, temp_path, '-', '--oem', '3', '--psm', '3', '-l', 'eng'],
+                    capture_output=True,
+                    text=True,
+                    check=False
+                )
+                text = result.stdout
+                logger.info(f"Retry returned {len(text)} characters")
             
             # Format as markdown
             markdown_text = self._format_as_markdown(text)
